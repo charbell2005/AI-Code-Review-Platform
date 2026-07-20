@@ -1,0 +1,30 @@
+# Frontend
+node_modules/
+dist/
+
+# Backend
+backend/venv/
+backend/__pycache__/
+backend/**/__pycache__/
+backend/*.db
+backend/*.log
+backend/captured_stderr.log
+backend/full_output.log
+backend/server.err.log
+backend/server.log
+backend/stderr.log
+backend/stderr_full.log
+backend/stdout.log
+backend/.env
+
+# IDE
+.vscode/
+.vs/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+*.local
