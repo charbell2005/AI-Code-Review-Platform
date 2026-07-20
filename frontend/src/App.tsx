@@ -11,6 +11,8 @@ import DashboardPage from "@/pages/DashboardPage"
 import ReviewPage from "@/pages/ReviewPage"
 import ReviewDetailPage from "@/pages/ReviewDetailPage"
 import HistoryPage from "@/pages/HistoryPage"
+import ComparePage from "@/pages/ComparePage"
+import RulesPage from "@/pages/RulesPage"
 import AdminPage from "@/pages/AdminPage"
 import { Skeleton } from "@/components/ui/skeleton"
 
@@ -59,6 +61,8 @@ export default function App() {
                 <Route path="/review" element={<ProtectedRoute><ReviewPage /></ProtectedRoute>} />
                 <Route path="/review/:id" element={<ProtectedRoute><ReviewDetailPage /></ProtectedRoute>} />
                 <Route path="/history" element={<ProtectedRoute><HistoryPage /></ProtectedRoute>} />
+                <Route path="/compare" element={<ProtectedRoute><ComparePage /></ProtectedRoute>} />
+                <Route path="/rules" element={<ProtectedRoute><RulesPage /></ProtectedRoute>} />
                 <Route path="/admin" element={<AdminRoute><AdminPage /></AdminRoute>} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>

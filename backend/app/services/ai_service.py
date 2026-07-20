@@ -7,10 +7,10 @@ from app.ai.provider_factory import get_ai_provider
 
 
 class AIService:
-    async def review_code(self, code: str, language: str, model: str = "", provider: str = "") -> dict:
+    async def review_code(self, code: str, language: str, model: str = "", provider: str = "", custom_rules: list[dict] | None = None) -> dict:
         ai = get_ai_provider(provider or None)
         prompt = REVIEW_USER_PROMPT_TEMPLATE.format(language=language, code=code)
-        result = await ai.complete(prompt=prompt, system_prompt=REVIEW_SYSTEM_PROMPT, model=model)
+        result = await ai.complete(prompt=prompt, system_prompt=REVIEW_SYSTEM_PROMPT, model=model, custom_rules=custom_rules)
         return result
 
     async def explain_code(self, code: str, language: str, model: str = "", provider: str = "") -> dict:

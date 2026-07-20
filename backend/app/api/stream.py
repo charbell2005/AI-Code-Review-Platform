@@ -3,11 +3,13 @@ import time
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import StreamingResponse
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
 from app.database import get_db
 from app.models.review import Review, ReviewResult
+from app.models.rule import ReviewRule
 from app.models.user import User
 from app.schemas.review import ReviewCreate
 from app.services.ai_service import AIService
@@ -34,6 +36,12 @@ async def stream_review(
         db.add(review)
         await db.flush()
 
+        # Fetch active custom rules
+        rules_result = await db.execute(
+            select(ReviewRule).where(ReviewRule.user_id == user.id, ReviewRule.is_active == True)
+        )
+        active_rules = [{"title": r.title, "description": r.description, "severity": r.severity} for r in rules_result.scalars().all()]
+
         yield f"data: {json.dumps({'status': 'started', 'message': 'Starting analysis...', 'review_id': str(review.id)})}\n\n"
 
         ai_service = AIService()
@@ -45,6 +53,7 @@ async def stream_review(
                 language=data.language,
                 model=data.ai_model,
                 provider=data.ai_provider,
+                custom_rules=active_rules or None,
             )
             processing_time = int((time.time() - start) * 1000)
 
@@ -68,6 +77,9 @@ async def stream_review(
             yield f"data: {json.dumps({'status': 'refactoring', 'data': result_data.get('refactoring_suggestions', [])})}\n\n"
             yield f"data: {json.dumps({'status': 'documentation', 'data': result_data.get('documentation', {})})}\n\n"
 
+            suggestions = result_data.get("suggestions", [])
+            yield f"data: {json.dumps({'status': 'suggestions', 'data': suggestions})}\n\n"
+
             review_result = ReviewResult(
                 review_id=review.id,
                 overall_score=result_data.get("overall_score", 0),
@@ -80,6 +92,7 @@ async def stream_review(
                 best_practices=json.dumps(result_data.get("best_practices", [])),
                 refactoring_suggestions=json.dumps(result_data.get("refactoring_suggestions", [])),
                 documentation=json.dumps(result_data.get("documentation", {})),
+                suggestions=json.dumps(result_data.get("suggestions", [])),
                 tokens_used=result_data.get("tokens_used", 0),
                 processing_time_ms=processing_time,
             )

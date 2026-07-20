@@ -86,6 +86,7 @@ class ReviewResultResponse(BaseModel):
     best_practices: Any
     refactoring_suggestions: Any
     documentation: Any
+    suggestions: Any = []
     tokens_used: int
     processing_time_ms: int
     created_at: datetime
@@ -111,6 +112,21 @@ class ReviewResultResponse(BaseModel):
             except (json.JSONDecodeError, TypeError):
                 return {}
         return v or {}
+
+    @field_validator("suggestions", mode="before")
+    @classmethod
+    def parse_json_suggestions(cls, v: Any) -> Any:
+        if isinstance(v, str):
+            try:
+                return json.loads(v)
+            except (json.JSONDecodeError, TypeError):
+                return []
+        return v or []
+
+
+class ReviewComparison(BaseModel):
+    reviews: list[ReviewResponse]
+    diffs: list[dict]
 
 
 class ReviewListResponse(BaseModel):

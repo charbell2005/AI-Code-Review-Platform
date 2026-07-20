@@ -34,11 +34,12 @@ from app.middleware import RateLimitMiddleware
 
 app.add_middleware(RateLimitMiddleware, max_requests=120, window_seconds=60)
 
-from app.api import admin, auth, reviews, stream, uploads, users
+from app.api import admin, auth, reviews, rules, stream, uploads, users
 
 app.include_router(auth.router, prefix="/api")
 app.include_router(users.router, prefix="/api")
 app.include_router(reviews.router, prefix="/api")
+app.include_router(rules.router, prefix="/api")
 app.include_router(stream.router, prefix="/api")
 app.include_router(uploads.router, prefix="/api")
 app.include_router(admin.router, prefix="/api")

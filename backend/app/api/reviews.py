@@ -10,10 +10,12 @@ from sqlalchemy.orm import selectinload
 from app.api.deps import get_current_user
 from app.database import get_db
 from app.models.review import Review, ReviewResult
+from app.models.rule import ReviewRule
 from app.models.user import User
 from app.schemas.review import (
     CodeExplainRequest,
     CodeExplainResponse,
+    ReviewComparison,
     ReviewCreate,
     ReviewListResponse,
     ReviewResponse,
@@ -41,6 +43,12 @@ async def create_review(
     db.add(review)
     await db.flush()
 
+    # Fetch active custom rules
+    rules_result = await db.execute(
+        select(ReviewRule).where(ReviewRule.user_id == user.id, ReviewRule.is_active == True)
+    )
+    active_rules = [{"title": r.title, "description": r.description, "severity": r.severity} for r in rules_result.scalars().all()]
+
     ai_service = AIService()
     start = time.time()
     try:
@@ -49,6 +57,7 @@ async def create_review(
             language=data.language,
             model=data.ai_model,
             provider=data.ai_provider,
+            custom_rules=active_rules or None,
         )
         processing_time = int((time.time() - start) * 1000)
 
@@ -64,6 +73,7 @@ async def create_review(
             best_practices=json.dumps(result_data.get("best_practices", [])),
             refactoring_suggestions=json.dumps(result_data.get("refactoring_suggestions", [])),
             documentation=json.dumps(result_data.get("documentation", {})),
+            suggestions=json.dumps(result_data.get("suggestions", [])),
             tokens_used=result_data.get("tokens_used", 0),
             processing_time_ms=processing_time,
         )
@@ -107,6 +117,45 @@ async def list_reviews(
     reviews = result.scalars().all()
 
     return ReviewListResponse(reviews=reviews, total=total, page=page, per_page=per_page)
+
+
+@router.get("/compare", response_model=ReviewComparison)
+async def compare_reviews(
+    ids: str = Query(..., description="Comma-separated review IDs (2-5)"),
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    id_list = [i.strip() for i in ids.split(",") if i.strip()]
+    if len(id_list) < 2 or len(id_list) > 5:
+        raise HTTPException(status_code=400, detail="Provide 2-5 review IDs")
+    result = await db.execute(
+        select(Review).where(Review.id.in_(id_list), Review.user_id == user.id).options(selectinload(Review.result))
+    )
+    reviews = result.scalars().all()
+    if len(reviews) != len(id_list):
+        raise HTTPException(status_code=404, detail="Some reviews not found")
+    reviewed_ids = {r.id for r in reviews}
+    ordered = [r for r in reviews if r.id in reviewed_ids]
+    diffs = []
+    for i in range(len(ordered)):
+        for j in range(i + 1, len(ordered)):
+            a, b = ordered[i], ordered[j]
+            a_score = a.result.overall_score if a.result else 0
+            b_score = b.result.overall_score if b.result else 0
+            diffs.append({
+                "review_a": {"id": a.id, "title": a.title, "language": a.language, "score": a_score},
+                "review_b": {"id": b.id, "title": b.title, "language": b.language, "score": b_score},
+                "score_delta": b_score - a_score,
+                "findings_delta": {
+                    "bugs": (len(json.loads(b.result.bugs)) if b.result and b.result.bugs else 0)
+                          - (len(json.loads(a.result.bugs)) if a.result and a.result.bugs else 0),
+                    "security": (len(json.loads(b.result.security_issues)) if b.result and b.result.security_issues else 0)
+                              - (len(json.loads(a.result.security_issues)) if a.result and a.result.security_issues else 0),
+                    "performance": (len(json.loads(b.result.performance)) if b.result and b.result.performance else 0)
+                                 - (len(json.loads(a.result.performance)) if a.result and a.result.performance else 0),
+                },
+            })
+    return ReviewComparison(reviews=ordered, diffs=diffs)
 
 
 @router.get("/{review_id}", response_model=ReviewResponse)

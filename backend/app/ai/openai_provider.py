@@ -12,7 +12,7 @@ class OpenAIProvider(AIProvider):
     def __init__(self):
         self.client = AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
 
-    async def complete(self, prompt: str, system_prompt: str = "", model: str = "") -> dict:
+    async def complete(self, prompt: str, system_prompt: str = "", model: str = "", custom_rules: list[dict] | None = None) -> dict:
         model = model or settings.OPENAI_MODEL
         messages = []
         if system_prompt:

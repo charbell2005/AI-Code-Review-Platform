@@ -4,7 +4,7 @@ from app.ai.base import AIProvider
 
 
 class MockProvider(AIProvider):
-    async def complete(self, prompt: str, system_prompt: str = "", model: str = "") -> dict:
+    async def complete(self, prompt: str, system_prompt: str = "", model: str = "", custom_rules: list[dict] | None = None) -> dict:
         lines = prompt.count("\n") + 1
         has_import = "import" in prompt.lower()
         has_class = "class " in prompt
@@ -19,6 +19,7 @@ class MockProvider(AIProvider):
         smells = []
         practices = []
         refs = []
+        suggestions = []
 
         if lines > 20:
             smells.append({
@@ -82,6 +83,67 @@ class MockProvider(AIProvider):
                 "code": f"def validated_function(data):\n    if not data:\n        raise ValueError('Input cannot be empty')\n    # ... rest of logic",
             })
 
+        # Apply custom rules
+        if custom_rules:
+            for rule in custom_rules:
+                severity = rule.get("severity", "medium")
+                suggestions.append({
+                    "priority": "P0" if severity in ("high", "critical") else "P1" if severity == "medium" else "P2",
+                    "category": "custom_rule",
+                    "title": rule.get("title", "Custom Rule"),
+                    "description": rule.get("description", ""),
+                    "effort": random.choice(["low", "medium", "high"]),
+                    "impact": severity,
+                })
+                if severity in ("high", "critical"):
+                    practices.append({
+                        "principle": f"Custom: {rule.get('title', 'Rule')}",
+                        "description": rule.get("description", ""),
+                        "suggestion": f"Address {severity} severity custom rule.",
+                    })
+
+        # Generate prioritized suggestions from findings
+        if bugs:
+            suggestions.append({
+                "priority": "P0",
+                "category": "bug_fix",
+                "title": "Fix potential bugs",
+                "description": f"Address {len(bugs)} potential bug(s) to improve code reliability.",
+                "effort": "medium",
+                "impact": "high",
+            })
+        if security:
+            suggestions.append({
+                "priority": "P0",
+                "category": "security",
+                "title": "Address security vulnerabilities",
+                "description": f"Fix {len(security)} security issue(s) to prevent potential attacks.",
+                "effort": "high",
+                "impact": "critical",
+            })
+        if performance:
+            suggestions.append({
+                "priority": "P1",
+                "category": "performance",
+                "title": "Optimize performance",
+                "description": f"Address {len(performance)} performance issue(s) for better efficiency.",
+                "effort": "medium",
+                "impact": "medium",
+            })
+        if smells:
+            suggestions.append({
+                "priority": "P1",
+                "category": "code_quality",
+                "title": "Improve code quality",
+                "description": f"Resolve {len(smells)} code smell(s) for better maintainability.",
+                "effort": "low",
+                "impact": "medium",
+            })
+
+        # Sort suggestions by priority
+        priority_order = {"P0": 0, "P1": 1, "P2": 2}
+        suggestions.sort(key=lambda x: priority_order.get(x["priority"], 3))
+
         return {
             "overall_score": score,
             "summary": f"This {lines}-line code snippet demonstrates {'object-oriented' if has_class else 'procedural'} programming. "
@@ -104,5 +166,6 @@ class MockProvider(AIProvider):
                 "missing_docs": ["Module-level docstring", "Function parameters", "Return value documentation"],
                 "suggested_documentation": '"""Module for code processing."""\n\ndef process(data):\n    """Process input data.\n    \n    Args:\n        data: Input data to process\n    \n    Returns:\n        Processed result\n    """',
             },
+            "suggestions": suggestions,
             "tokens_used": random.randint(500, 2000),
         }

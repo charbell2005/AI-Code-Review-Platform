@@ -40,6 +40,7 @@ class ReviewResult(Base):
     best_practices: Mapped[str] = mapped_column(Text, default="[]")
     refactoring_suggestions: Mapped[str] = mapped_column(Text, default="[]")
     documentation: Mapped[str] = mapped_column(Text, default="{}")
+    suggestions: Mapped[str] = mapped_column(Text, default="[]")
     raw_response: Mapped[str] = mapped_column(Text, nullable=True)
     tokens_used: Mapped[int] = mapped_column(Integer, default=0)
     processing_time_ms: Mapped[int] = mapped_column(Integer, default=0)

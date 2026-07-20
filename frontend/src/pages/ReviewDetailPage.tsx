@@ -11,7 +11,7 @@ import { useToast } from "@/components/Toast"
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts"
 import {
   AlertTriangle, Shield, Zap, Code2, RefreshCw,
-  Download, Trash2, ArrowLeft,
+  Download, Trash2, ArrowLeft, Lightbulb,
 } from "lucide-react"
 
 const SEVERITY_COLORS: Record<string, string> = {
@@ -212,6 +212,10 @@ export default function ReviewDetailPage() {
           <TabsTrigger value="practices">Best Practices</TabsTrigger>
           <TabsTrigger value="refactoring">Refactoring</TabsTrigger>
           <TabsTrigger value="docs">Documentation</TabsTrigger>
+          <TabsTrigger value="suggestions">
+            <Lightbulb className="h-3.5 w-3.5 mr-1" />
+            Suggestions ({result.suggestions?.length || 0})
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="bugs" className="space-y-3">
@@ -385,6 +389,47 @@ export default function ReviewDetailPage() {
               )}
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="suggestions" className="space-y-3">
+          {result.suggestions?.length ? result.suggestions.map((sug: any, i: number) => {
+            const priorityColors: Record<string, string> = {
+              P0: "bg-red-500/10 text-red-400 border-red-500/20",
+              P1: "bg-yellow-500/10 text-yellow-400 border-yellow-500/20",
+              P2: "bg-blue-500/10 text-blue-400 border-blue-500/20",
+            }
+            const effortColors: Record<string, string> = {
+              low: "text-green-400",
+              medium: "text-yellow-400",
+              high: "text-red-400",
+            }
+            return (
+              <Card key={i}>
+                <CardContent className="p-4">
+                  <div className="flex items-start gap-3">
+                    <Badge variant="outline" className={priorityColors[sug.priority] || ""}>
+                      {sug.priority}
+                    </Badge>
+                    <div className="flex-1">
+                      <p className="font-medium text-sm">{sug.title}</p>
+                      <p className="text-sm text-muted-foreground mt-1">{sug.description}</p>
+                      <div className="flex items-center gap-4 mt-2">
+                        <span className="text-xs text-muted-foreground">
+                          Effort: <span className={effortColors[sug.effort] || ""}>{sug.effort}</span>
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          Impact: <span className="font-medium">{sug.impact}</span>
+                        </span>
+                        {sug.category && (
+                          <Badge variant="secondary" className="text-xs">{sug.category}</Badge>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )
+          }) : <p className="text-muted-foreground text-center py-8">No suggestions available</p>}
         </TabsContent>
       </Tabs>
     </div>

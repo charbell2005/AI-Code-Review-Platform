@@ -68,6 +68,17 @@ export const reviewAPI = {
   explain: (data: { code: string; language: string; ai_model?: string; ai_provider?: string }) =>
     api.post("/reviews/explain", data),
   export: (id: string, format: string) => api.get(`/reviews/${id}/export/${format}`),
+  compare: (ids: string[]) => api.get("/reviews/compare", { params: { ids: ids.join(",") } }),
+}
+
+export const rulesAPI = {
+  list: () => api.get("/rules/"),
+  create: (data: { title: string; description: string; severity: string }) =>
+    api.post("/rules/", data),
+  update: (id: string, data: { title: string; description: string; severity: string }) =>
+    api.put(`/rules/${id}`, data),
+  toggle: (id: string) => api.patch(`/rules/${id}/toggle`),
+  delete: (id: string) => api.delete(`/rules/${id}`),
 }
 
 export const streamAPI = {

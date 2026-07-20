@@ -12,7 +12,7 @@ class OllamaProvider(AIProvider):
     def __init__(self):
         self.base_url = settings.OLLAMA_BASE_URL
 
-    async def complete(self, prompt: str, system_prompt: str = "", model: str = "") -> dict:
+    async def complete(self, prompt: str, system_prompt: str = "", model: str = "", custom_rules: list[dict] | None = None) -> dict:
         model = model or settings.OLLAMA_MODEL
         messages = []
         if system_prompt:

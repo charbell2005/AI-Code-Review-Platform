@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Link } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { reviewAPI } from "@/services/api"
 import { Card, CardContent } from "@/components/ui/card"
@@ -10,12 +10,14 @@ import { TableSkeleton } from "@/components/Skeletons"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useToast } from "@/components/Toast"
 import { LANGUAGES } from "@/types"
-import { Search, Trash2, Eye, Code2 } from "lucide-react"
+import { Search, Trash2, Eye, Code2, GitCompareArrows } from "lucide-react"
 
 export default function HistoryPage() {
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState("")
   const [language, setLanguage] = useState("")
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { toast } = useToast()
 
@@ -61,6 +63,15 @@ export default function HistoryPage() {
             {LANGUAGES.map((l) => <SelectItem key={l} value={l}>{l}</SelectItem>)}
           </SelectContent>
         </Select>
+        {selectedIds.size >= 2 && (
+          <Button
+            onClick={() => navigate(`/compare?ids=${Array.from(selectedIds).join(",")}`)}
+            className="shrink-0"
+          >
+            <GitCompareArrows className="h-4 w-4 mr-2" />
+            Compare ({selectedIds.size})
+          </Button>
+        )}
       </div>
 
       {isLoading ? (
@@ -76,9 +87,20 @@ export default function HistoryPage() {
         <>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {reviews.map((review: any) => (
-              <Card key={review.id} className="group hover:border-primary/50 transition-colors">
+              <Card key={review.id} className={`group hover:border-primary/50 transition-colors ${selectedIds.has(review.id) ? "border-primary" : ""}`}>
                 <CardContent className="p-5">
-                  <div className="flex items-start justify-between mb-3">
+                  <div className="flex items-start gap-3 mb-3">
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.has(review.id)}
+                      onChange={() => {
+                        const next = new Set(selectedIds)
+                        if (next.has(review.id)) next.delete(review.id)
+                        else if (next.size < 5) next.add(review.id)
+                        setSelectedIds(next)
+                      }}
+                      className="mt-1 h-4 w-4 shrink-0 accent-primary"
+                    />
                     <div className="flex-1 min-w-0">
                       <h3 className="font-medium truncate">{review.title || "Untitled Review"}</h3>
                       <p className="text-xs text-muted-foreground mt-1">

@@ -23,4 +23,5 @@ class User(Base):
     )
 
     reviews = relationship("Review", back_populates="user", cascade="all, delete-orphan")
+    review_rules = relationship("ReviewRule", back_populates="user", cascade="all, delete-orphan")
     api_usages = relationship("APIUsage", back_populates="user", cascade="all, delete-orphan")

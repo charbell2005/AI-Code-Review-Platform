@@ -9,6 +9,7 @@ import {
   LogOut,
   Menu,
   X,
+  ScrollText,
 } from "lucide-react"
 import { useState } from "react"
 
@@ -16,6 +17,7 @@ const navItems = [
   { path: "/", label: "Dashboard", icon: LayoutDashboard },
   { path: "/review", label: "New Review", icon: Code2 },
   { path: "/history", label: "History", icon: History },
+  { path: "/rules", label: "Custom Rules", icon: ScrollText },
 ]
 
 export function Layout({ children }: { children: React.ReactNode }) {
